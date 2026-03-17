@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nat's Arcade</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a1a;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Press Start 2P', monospace;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Scanline overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 0, 0, 0.15) 2px,
+      rgba(0, 0, 0, 0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* Starfield */
+  .stars {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 0;
+  }
+
+  .star {
+    position: absolute;
+    background: #fff;
+    border-radius: 50%;
+    animation: twinkle var(--duration) ease-in-out infinite alternate;
+  }
+
+  @keyframes twinkle {
+    from { opacity: 0.2; }
+    to { opacity: 1; }
+  }
+
+  /* Grid floor */
+  .grid-floor {
+    position: fixed;
+    bottom: 0; left: -50%; right: -50%;
+    height: 35vh;
+    background:
+      linear-gradient(to bottom, transparent 0%, rgba(255, 0, 128, 0.08) 100%),
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 0, 200, 0.25) 0px,
+        transparent 1px,
+        transparent 60px
+      ),
+      repeating-linear-gradient(
+        0deg,
+        rgba(255, 0, 200, 0.2) 0px,
+        transparent 1px,
+        transparent 40px
+      );
+    transform: perspective(400px) rotateX(55deg);
+    transform-origin: center top;
+    z-index: 0;
+    animation: grid-scroll 2s linear infinite;
+  }
+
+  @keyframes grid-scroll {
+    from { background-position-y: 0; }
+    to { background-position-y: 40px; }
+  }
+
+  /* Main content */
+  .content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 20px;
+  }
+
+  /* Title */
+  .title {
+    font-size: clamp(28px, 7vw, 72px);
+    color: #fff;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    position: relative;
+    animation: title-glow 3s ease-in-out infinite alternate;
+    line-height: 1.3;
+  }
+
+  .title .nats {
+    display: block;
+    background: linear-gradient(180deg, #ff00ff, #ff6ec7, #ffaadd);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 20px rgba(255, 0, 255, 0.6));
+  }
+
+  .title .arcade {
+    display: block;
+    background: linear-gradient(180deg, #00ffff, #00ccff, #0088ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 20px rgba(0, 255, 255, 0.6));
+  }
+
+  @keyframes title-glow {
+    from { filter: drop-shadow(0 0 10px rgba(255, 0, 255, 0.4)); }
+    to { filter: drop-shadow(0 0 30px rgba(0, 255, 255, 0.6)); }
+  }
+
+  .subtitle {
+    font-size: clamp(8px, 1.5vw, 14px);
+    color: #ff6ec7;
+    letter-spacing: 6px;
+    margin-bottom: 50px;
+    text-shadow: 0 0 10px rgba(255, 110, 199, 0.5);
+    animation: blink-text 1.5s step-end infinite;
+  }
+
+  @keyframes blink-text {
+    50% { opacity: 0.6; }
+  }
+
+  /* Game cards */
+  .games {
+    display: flex;
+    gap: 40px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 40px;
+  }
+
+  .game-card {
+    width: 280px;
+    background: linear-gradient(145deg, rgba(20, 20, 50, 0.9), rgba(10, 10, 30, 0.95));
+    border: 2px solid rgba(255, 0, 255, 0.3);
+    border-radius: 12px;
+    padding: 30px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    text-decoration: none;
+  }
+
+  .game-card::before {
+    content: '';
+    position: absolute;
+    top: -2px; left: -2px; right: -2px; bottom: -2px;
+    border-radius: 14px;
+    background: linear-gradient(45deg, #ff00ff, #00ffff, #ff00ff, #00ffff);
+    background-size: 400% 400%;
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    animation: gradient-spin 3s linear infinite;
+  }
+
+  @keyframes gradient-spin {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .game-card:hover::before {
+    opacity: 1;
+  }
+
+  .game-card:hover {
+    transform: translateY(-8px) scale(1.03);
+    box-shadow:
+      0 20px 60px rgba(255, 0, 255, 0.3),
+      0 0 40px rgba(0, 255, 255, 0.2);
+    border-color: transparent;
+  }
+
+  .game-card:active {
+    transform: translateY(-4px) scale(1.01);
+  }
+
+  .game-icon {
+    font-size: 64px;
+    margin-bottom: 16px;
+    display: block;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  .game-card:nth-child(2) .game-icon {
+    animation-delay: -1.5s;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .game-name {
+    font-size: 16px;
+    color: #fff;
+    margin-bottom: 12px;
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+  }
+
+  .game-desc {
+    font-size: 9px;
+    color: #8888cc;
+    line-height: 1.8;
+    margin-bottom: 20px;
+  }
+
+  .play-btn {
+    display: inline-block;
+    padding: 12px 32px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    transition: all 0.2s ease;
+    text-decoration: none;
+  }
+
+  .card-sky-buddy .play-btn {
+    background: linear-gradient(135deg, #FFD700, #FFA500);
+    color: #1a0a00;
+    box-shadow: 0 4px 20px rgba(255, 165, 0, 0.4);
+  }
+
+  .card-sky-buddy .play-btn:hover {
+    box-shadow: 0 4px 30px rgba(255, 165, 0, 0.7);
+  }
+
+  .card-sky-squadron .play-btn {
+    background: linear-gradient(135deg, #00ccff, #0066ff);
+    color: #000a1a;
+    box-shadow: 0 4px 20px rgba(0, 150, 255, 0.4);
+  }
+
+  .card-sky-squadron .play-btn:hover {
+    box-shadow: 0 4px 30px rgba(0, 150, 255, 0.7);
+  }
+
+  .play-btn:hover {
+    transform: scale(1.1);
+  }
+
+  /* Insert coin text */
+  .insert-coin {
+    font-size: clamp(8px, 1.5vw, 12px);
+    color: #ffff00;
+    letter-spacing: 4px;
+    animation: blink 1s step-end infinite;
+    text-shadow: 0 0 15px rgba(255, 255, 0, 0.6);
+  }
+
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+
+  /* Decorative corner bolts */
+  .bolt {
+    position: fixed;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, #666, #222);
+    border: 1px solid #444;
+    z-index: 50;
+  }
+
+  .bolt::after {
+    content: '+';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: #888;
+    font-size: 10px;
+    font-family: monospace;
+  }
+
+  .bolt-tl { top: 12px; left: 12px; }
+  .bolt-tr { top: 12px; right: 12px; }
+  .bolt-bl { bottom: 12px; left: 12px; }
+  .bolt-br { bottom: 12px; right: 12px; }
+
+  /* Arcade cabinet border */
+  .cabinet-border {
+    position: fixed;
+    top: 6px; left: 6px; right: 6px; bottom: 6px;
+    border: 2px solid rgba(255, 0, 255, 0.15);
+    border-radius: 8px;
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  .cabinet-border::after {
+    content: '';
+    position: absolute;
+    top: -1px; left: -1px; right: -1px; bottom: -1px;
+    border: 1px solid rgba(0, 255, 255, 0.1);
+    border-radius: 9px;
+  }
+
+  /* High score ticker */
+  .ticker {
+    font-size: 8px;
+    color: #00ff88;
+    letter-spacing: 2px;
+    margin-top: 30px;
+    text-shadow: 0 0 8px rgba(0, 255, 136, 0.5);
+    opacity: 0.7;
+  }
+
+  @media (max-width: 640px) {
+    .games { gap: 20px; }
+    .game-card { width: 260px; padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+<div class="grid-floor"></div>
+
+<div class="bolt bolt-tl"></div>
+<div class="bolt bolt-tr"></div>
+<div class="bolt bolt-bl"></div>
+<div class="bolt bolt-br"></div>
+<div class="cabinet-border"></div>
+
+<div class="content">
+  <h1 class="title">
+    <span class="nats">Nat's</span>
+    <span class="arcade">Arcade</span>
+  </h1>
+  <p class="subtitle">- Select Your Game -</p>
+
+  <div class="games">
+    <a href="sky-buddy.html" class="game-card card-sky-buddy">
+      <span class="game-icon">🐦</span>
+      <div class="game-name">Sky Buddy</div>
+      <div class="game-desc">Flap through the skies and dodge the pipes!</div>
+      <span class="play-btn">Play</span>
+    </a>
+
+    <a href="sky-squadron.html" class="game-card card-sky-squadron">
+      <span class="game-icon">🚀</span>
+      <div class="game-name">Sky Squadron</div>
+      <div class="game-desc">Blast enemies in this epic space shooter!</div>
+      <span class="play-btn">Play</span>
+    </a>
+  </div>
+
+  <p class="insert-coin">&#9654; Select a game to play &#9664;</p>
+  <p class="ticker">&#9733; NAT'S ARCADE &#9733; EST. 2026 &#9733; ALL RIGHTS RESERVED &#9733;</p>
+</div>
+
+<script>
+  // Generate starfield
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 120; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    star.style.width = size + 'px';
+    star.style.height = size + 'px';
+    star.style.left = Math.random() * 100 + '%';
+    star.style.top = Math.random() * 100 + '%';
+    star.style.setProperty('--duration', (Math.random() * 3 + 1) + 's');
+    star.style.animationDelay = Math.random() * 3 + 's';
+    starsEl.appendChild(star);
+  }
+
+  // Arcade sound effects on hover
+  const cards = document.querySelectorAll('.game-card');
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function playHoverSound() {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(660, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.05);
+    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.15);
+  }
+
+  function playClickSound() {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.08);
+    osc.frequency.setValueAtTime(1320, audioCtx.currentTime + 0.16);
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.3);
+  }
+
+  cards.forEach(card => {
+    card.addEventListener('mouseenter', playHoverSound);
+    card.addEventListener('click', playClickSound);
+  });
+</script>
+</body>
+</html>
